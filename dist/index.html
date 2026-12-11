@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Explore how the body's organs depend on each other. Switch an organ off and watch the cascade."
+    />
+    <title>Internal Organs — Systems Explorer</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2339f2b0' d='M2 4h2v2h2v2H4v2H2V8H0V6h2zm2 6h2v2H4zm4-8h4v2h2v2h2v4h-2v2h-2v2H8v-2H6v-2H4V8h2V6h2z'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-Q16Qzn2O.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-qqRPaBp4.css">
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path
+                d="M16 27s-9-5.4-9-11.4A5.1 5.1 0 0 1 16 12a5.1 5.1 0 0 1 9 3.6C25 21.6 16 27 16 27Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path d="M16 12v15" stroke="currentColor" stroke-width="1.2" opacity=".5" />
+            </svg>
+          </span>
+          <div class="brand-copy">
+            <h1>Internal Organs</h1>
+            <p>Connected systems explorer</p>
+          </div>
+        </div>
+
+        <div class="topbar-status" id="global-status" role="status" aria-live="polite">
+          <span class="status-dot" data-state="healthy"></span>
+          <span id="global-status-text">All systems nominal</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="ghost-btn" id="toggle-splay" aria-pressed="false">
+            Splay
+          </button>
+          <button type="button" class="ghost-btn" id="toggle-labels" aria-pressed="true">
+            Labels
+          </button>
+          <button type="button" class="ghost-btn" id="toggle-body" aria-pressed="true">
+            Body
+          </button>
+          <button type="button" class="ghost-btn" id="reset-all">Restore all</button>
+          <button type="button" class="ghost-btn mobile-only" id="open-organs">Organs</button>
+          <button type="button" class="ghost-btn mobile-only" id="open-details">Details</button>
+        </div>
+      </header>
+
+      <aside class="panel panel-left" id="organ-panel" aria-label="Organ list">
+        <div class="panel-head">
+          <h2>Organs</h2>
+          <span class="muted" id="organ-count"></span>
+        </div>
+        <div class="organ-list" id="organ-list"></div>
+        <div class="panel-foot">
+          <p class="hint">
+            Select an organ to learn its job. Switch it off to reveal what fails next, in order.
+          </p>
+        </div>
+      </aside>
+
+      <main class="stage" id="stage">
+        <canvas id="scene" aria-label="3D view of the internal organs"></canvas>
+        <div class="vignette" aria-hidden="true"></div>
+        <div class="scanlines" aria-hidden="true"></div>
+        <div class="label-layer" id="label-layer"></div>
+        <div class="marker-layer" id="marker-layer"></div>
+        <div class="clinical-clock" id="clinical-clock" hidden></div>
+        <div class="legend" id="legend"></div>
+        <div class="stage-hint" id="stage-hint">
+          Drag to orbit · scroll to zoom · right-drag to pan
+        </div>
+        <div class="playback" id="playback" hidden></div>
+      </main>
+
+      <aside class="panel panel-right" id="info-panel" aria-label="Organ details"></aside>
+
+      <div class="backdrop" id="backdrop" hidden></div>
+    </div>
+
+    <div class="boot" id="boot">
+      <div class="boot-inner">
+        <div class="boot-mark" aria-hidden="true"></div>
+        <p class="boot-title">Internal Organs</p>
+        <p class="boot-sub" id="boot-sub">Preparing anatomy…</p>
+      </div>
+    </div>
+
+    <noscript>
+      <p class="noscript">This explorer needs JavaScript and WebGL to run.</p>
+    </noscript>
+
+  </body>
+</html>
