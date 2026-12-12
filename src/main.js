@@ -9,12 +9,12 @@ import { EDGES } from './simulation/cascade/index.js';
 import { computeCascade } from './simulation/engine.js';
 import { createPlayback } from './simulation/playback.js';
 import { createBodyFrame } from './scene/body-frame.js';
-import { createCameraRig, SPLAY_DISTANCE } from './scene/camera.js';
+import { createCameraRig, SPLAY_TARGET } from './scene/camera.js';
 import { createLoop } from './scene/loop.js';
 import { createScene } from './scene/renderer.js';
 import { createStore } from './state.js';
-import { applyTheme } from './theme.js';
-import { buildSplayMap } from './util/splay.js';
+import { applyTheme, ambientFor, theme } from './theme.js';
+import { buildSplayMap, splayDistanceFor } from './util/splay.js';
 import { createCascadePanel } from './ui/cascade-panel.js';
 import { createClinicalClock } from './ui/clinical-clock.js';
 import { createInfoCard } from './ui/info-card.js';
@@ -22,6 +22,7 @@ import { createLegend } from './ui/legend.js';
 import { createOrganLabels } from './ui/organ-labels.js';
 import { createOrganList } from './ui/organ-list.js';
 import { createOrganMarkers } from './ui/organ-markers.js';
+import { createOutcomeOverlay } from './ui/outcome-overlay.js';
 import { createPlaybackBar } from './ui/playback-bar.js';
 import { overallStatus } from './ui/status.js';
 
@@ -43,6 +44,24 @@ const flow = createFlow({
 });
 const body = createBodyFrame();
 scene.scene.add(body.group, anatomy.group, flow.group);
+
+const conditionCurrentBg = new THREE.Color(theme.bgHex);
+const conditionTargetBg = new THREE.Color(theme.bgHex);
+const conditionCurrentLine = new THREE.Color(theme.lineHex);
+const conditionTargetLine = new THREE.Color(theme.lineHex);
+let condition = 'healthy';
+
+function setCondition(state) {
+  if (state === condition) return;
+  condition = state;
+  applyTheme(document.documentElement, state);
+  const ambience = ambientFor(state);
+  conditionTargetBg.set(ambience.bg);
+  conditionTargetLine.set(ambience.line);
+  anatomy.setAccent(ambience.accent);
+  const meta = qs('#theme-color');
+  if (meta) meta.content = ambience.bg;
+}
 
 /* ------------------------------------------------------------------ state */
 
@@ -110,7 +129,10 @@ const markers = createOrganMarkers({
   camera: rig.camera,
   onSelect: selectOrgan,
   onHover: hoverOrgan,
+  onOverflow: () => setDrawer('organs'),
 });
+
+const outcomeOverlay = createOutcomeOverlay({ mount: qs('#outcome-overlay') });
 
 const clinicalClock = createClinicalClock({ mount: qs('#clinical-clock') });
 
@@ -121,6 +143,34 @@ const globalDot = qs('.topbar-status .status-dot');
 const labelLayer = qs('#label-layer');
 const splayButton = qs('#toggle-splay');
 const stageHint = qs('#stage-hint');
+const menuButton = qs('#toggle-menu');
+const topbarActions = qs('#topbar-actions');
+const mobileMenuQuery = window.matchMedia('(max-width: 900px)');
+
+function setMenuOpen(open) {
+  topbarActions.classList.toggle('is-open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+}
+
+menuButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  setMenuOpen(!topbarActions.classList.contains('is-open'));
+});
+
+topbarActions.addEventListener('click', (event) => {
+  if (event.target.closest('button')) setMenuOpen(false);
+});
+
+document.addEventListener('pointerdown', (event) => {
+  if (!topbarActions.classList.contains('is-open')) return;
+  if (event.target.closest('#topbar-actions, #toggle-menu')) return;
+  setMenuOpen(false);
+});
+
+mobileMenuQuery.addEventListener('change', (event) => {
+  if (!event.matches) setMenuOpen(false);
+});
 
 /* ---------------------------------------------------------------- splay */
 
@@ -132,11 +182,13 @@ function applySplay(enabled) {
   flow.setSplay(enabled ? 1 : 0);
   body.setSplay(enabled ? 1 : 0);
   rig.setMode(enabled ? 'splay' : 'orbit');
-  rig.reset(enabled ? { distance: SPLAY_DISTANCE } : {});
+  rig.reset(
+    enabled ? { distance: splayDistanceFor(rig.camera.aspect), target: SPLAY_TARGET } : {},
+  );
   splayButton.setAttribute('aria-pressed', String(enabled));
   splayButton.classList.toggle('is-on', enabled);
   stageHint.textContent = enabled
-    ? 'Front view · scroll to zoom · right-drag to pan'
+    ? 'Drag to pan · scroll to zoom'
     : 'Drag to orbit · scroll to zoom · right-drag to pan';
 }
 
@@ -214,7 +266,11 @@ function recompute() {
 function selectOrgan(id) {
   const state = store.get();
   if (state.selectedId === id) {
-    if (id === null) rig.reset(splayOn ? { distance: SPLAY_DISTANCE } : {});
+    if (id === null) {
+      rig.reset(
+        splayOn ? { distance: splayDistanceFor(rig.camera.aspect), target: SPLAY_TARGET } : {},
+      );
+    }
     closeDrawers();
     return;
   }
@@ -229,7 +285,9 @@ function selectOrgan(id) {
     const point = entry ? entry.group.position.clone() : new THREE.Vector3(...def.position);
     rig.focusOn(point, def.targetHeight * 0.6);
   } else {
-    rig.reset(splayOn ? { distance: SPLAY_DISTANCE } : {});
+    rig.reset(
+      splayOn ? { distance: splayDistanceFor(rig.camera.aspect), target: SPLAY_TARGET } : {},
+    );
   }
 
   renderSelection();
@@ -325,6 +383,12 @@ function drawOverlays(frame, state) {
   clinicalClock.update(frame);
 
   const status = overallStatus(frame.systems, state.offOrgans.size);
+  setCondition(status.state);
+  outcomeOverlay.update({
+    systems: frame.systems,
+    offCount: state.offOrgans.size,
+  });
+
   const statusKey = `${status.state}|${status.label}`;
   if (statusKey !== lastStatusKey) {
     lastStatusKey = statusKey;
@@ -360,16 +424,25 @@ function revealBoot() {
 }
 
 async function loadModels() {
-  try {
-    const results = await anatomy.loadAssets();
-    if (results.some((result) => result.loaded)) {
-      const state = store.get();
-      anatomy.applyState(state.frame?.organs ?? {}, state.offOrgans);
-      anatomy.setHovered(state.hoveredId);
-      renderSelection();
-    }
-  } catch (error) {
-    console.warn('[main] Model loading skipped', error);
+  const [organResult, bodyResult] = await Promise.allSettled([
+    anatomy.loadAssets(),
+    body.loadAsset(),
+  ]);
+
+  if (bodyResult.status === 'rejected') {
+    console.warn('[main] Body model loading skipped', bodyResult.reason);
+  }
+
+  if (organResult.status === 'rejected') {
+    console.warn('[main] Organ model loading skipped', organResult.reason);
+    return;
+  }
+
+  if (organResult.value.some((result) => result.loaded)) {
+    const state = store.get();
+    anatomy.applyState(state.frame?.organs ?? {}, state.offOrgans);
+    anatomy.setHovered(state.hoveredId);
+    renderSelection();
   }
 }
 
@@ -385,6 +458,8 @@ function setDrawer(which) {
   leftPanel.classList.toggle('is-open', openLeft);
   rightPanel.classList.toggle('is-open', openRight);
   backdrop.hidden = !(openLeft || openRight);
+  qs('#close-organs').hidden = !openLeft;
+  qs('#close-details').hidden = !openRight;
 }
 
 function closeDrawers() {
@@ -398,6 +473,9 @@ qs('#open-details').addEventListener('click', () => {
   setDrawer(rightPanel.classList.contains('is-open') ? null : 'details');
 });
 backdrop.addEventListener('click', closeDrawers);
+for (const button of document.querySelectorAll('[data-close-drawer]')) {
+  button.addEventListener('click', closeDrawers);
+}
 
 window.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
@@ -503,6 +581,12 @@ createLoop((dt, elapsed) => {
   rig.update(dt);
   rig.camera.updateMatrixWorld();
 
+  const colorBlend = 1 - Math.exp(-2.4 * dt);
+  conditionCurrentBg.lerp(conditionTargetBg, colorBlend);
+  conditionCurrentLine.lerp(conditionTargetLine, colorBlend);
+  scene.scene.background.copy(conditionCurrentBg);
+  body.setCondition(conditionCurrentLine);
+
   anatomy.tick(dt, elapsed, rig.camera);
   flow.update(dt, elapsed);
   playback.tick(dt);
@@ -537,6 +621,8 @@ if (import.meta.env.DEV) {
     playback,
     flow,
     scene,
+    body,
+    outcomeOverlay,
     setSplayEnabled,
   };
 }

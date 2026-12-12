@@ -1,15 +1,25 @@
 import * as THREE from 'three';
+import { rank } from '../simulation/severity.js';
 import { statusLabel, dotState } from './status.js';
 
 const STACK_GAP = 26;
 const STACK_WIDTH = 84;
+const MOBILE_MAX_MARKERS = 4;
 
 /**
- * Failure chips anchored above affected organs. Every affected organ gets one;
- * vital organs are visually heavier. Chips are selectable and update as the
- * cascade reveals more events.
+ * Failure chips anchored above affected organs. Every affected organ gets one
+ * on desktop; compact screens keep the four most important chips and collapse
+ * the rest into a selectable "+N more" chip.
  */
-export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, onHover }) {
+export function createOrganMarkers({
+  mount,
+  organs,
+  anatomy,
+  camera,
+  onSelect,
+  onHover,
+  onOverflow,
+}) {
   mount.innerHTML = '';
   const items = new Map();
   const scratch = new THREE.Vector3();
@@ -47,6 +57,21 @@ export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, o
     });
   }
 
+  const overflow = document.createElement('button');
+  overflow.type = 'button';
+  overflow.className = 'organ-marker marker-overflow is-hidden';
+  overflow.setAttribute('aria-label', 'Show all affected organs');
+  overflow.innerHTML = `
+    <span class="marker-dot" data-state="moderate"></span>
+    <span class="marker-text">
+      <span class="marker-name"></span>
+      <span class="marker-msg">affected organs</span>
+    </span>
+  `;
+  overflow.addEventListener('click', () => onOverflow?.());
+  mount.append(overflow);
+  const overflowName = overflow.querySelector('.marker-name');
+
   function latestEvents(events, revealed) {
     const latest = new Map();
     const limit = Math.max(0, Math.min(events.length, revealed));
@@ -55,6 +80,16 @@ export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, o
       if (event.target === 'organ') latest.set(event.id, event);
     }
     return latest;
+  }
+
+  function priorityFor(id, item, severity, selectedId, off) {
+    const severityRank = rank(severity);
+    return (
+      (selectedId === id ? 100 : 0) +
+      (item.organ.vital ? 20 : 0) +
+      severityRank * 2 +
+      (off ? 3 : 0)
+    );
   }
 
   function update({
@@ -66,6 +101,8 @@ export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, o
   } = {}) {
     const width = mount.clientWidth;
     const height = mount.clientHeight;
+    const compact = width > 0 && (width <= 520 || height <= 520);
+    const minY = compact ? 54 : 58;
     const latest = latestEvents(events, revealed);
     const candidates = [];
     visible.clear();
@@ -85,34 +122,52 @@ export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, o
       anchor.project(camera);
       const inFront = anchor.z < 1 && anchor.z > -1;
       const x = (anchor.x * 0.5 + 0.5) * width;
-      const y = (-anchor.y * 0.5 + 0.5) * height;
+      const y = Math.min(height - 12, Math.max(minY, (-anchor.y * 0.5 + 0.5) * height));
       if (!inFront || x < -110 || x > width + 110 || y < -60 || y > height + 70) {
         item.button.classList.add('is-hidden');
         continue;
       }
 
-      candidates.push({ id, item, x, y, severity, off, event });
+      candidates.push({
+        id,
+        item,
+        x,
+        y,
+        severity,
+        off,
+        event,
+        height: item.button.offsetHeight || 40,
+        priority: priorityFor(id, item, severity, selectedId, off),
+      });
     }
 
-    candidates.sort((a, b) => a.y - b.y);
+    const maxVisible = compact ? MOBILE_MAX_MARKERS : Infinity;
+    const ranked = [...candidates].sort((a, b) => b.priority - a.priority || a.y - b.y);
+    const shown = ranked.slice(0, maxVisible);
+    const hiddenCount = Math.max(0, candidates.length - shown.length);
+
+    shown.sort((a, b) => a.y - b.y);
     const placed = [];
 
-    for (const candidate of candidates) {
+    for (const candidate of shown) {
       const { id, item, severity, off, event } = candidate;
       let offset = 0;
       let guard = 0;
       while (
         guard < 10 &&
-        placed.some(
-          (other) =>
-            Math.abs(other.x - candidate.x) < STACK_WIDTH &&
-            Math.abs(other.y + other.offset - (candidate.y + offset)) < STACK_GAP,
-        )
+        placed.some((other) => {
+          if (Math.abs(other.x - candidate.x) >= STACK_WIDTH) return false;
+          const otherBottom = other.y + other.offset;
+          const bottom = candidate.y + offset;
+          const otherCentre = otherBottom - other.height / 2;
+          const centre = bottom - candidate.height / 2;
+          return Math.abs(otherCentre - centre) < (other.height + candidate.height) / 2 + 4;
+        })
       ) {
         offset -= STACK_GAP;
         guard += 1;
       }
-      placed.push({ x: candidate.x, y: candidate.y, offset });
+      placed.push({ x: candidate.x, y: candidate.y, offset, height: candidate.height });
 
       const state = dotState(severity, off);
       const key = `${state}|${event?.message ?? ''}|${selectedId === id}|${hoveredId === id}`;
@@ -130,11 +185,27 @@ export function createOrganMarkers({ mount, organs, anatomy, camera, onSelect, o
         item.button.title = `${item.organ.name} — ${label}: ${message}`;
       }
 
+      const finalY = Math.max(minY, candidate.y + offset);
       item.button.classList.remove('is-hidden');
       item.button.style.transform = `translate(-50%, -100%) translate(${candidate.x.toFixed(
         1,
-      )}px, ${(candidate.y + offset).toFixed(1)}px)`;
+      )}px, ${finalY.toFixed(1)}px)`;
       visible.add(id);
+    }
+
+    const shownIds = new Set(shown.map((candidate) => candidate.id));
+    for (const [id, item] of items) {
+      if (!shownIds.has(id)) item.button.classList.add('is-hidden');
+    }
+
+    // Hidden markers still suppress their organ labels; the +N chip opens the
+    // full organ list so every affected organ remains reachable.
+    for (const candidate of candidates) visible.add(candidate.id);
+
+    overflow.classList.toggle('is-hidden', hiddenCount === 0);
+    if (hiddenCount > 0) {
+      overflowName.textContent = `+${hiddenCount} more`;
+      overflow.title = `${hiddenCount} more affected organs — open the organ list`;
     }
 
     return visible;

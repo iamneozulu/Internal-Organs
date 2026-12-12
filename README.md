@@ -37,10 +37,16 @@ npm test           # domain tests (Node's built-in test runner)
 - **Scrub the playback** with the simple transport: pause/play and drag the
   progress track. A clinical clock in the stage shows how much *real* time has
   passed (seconds, minutes, hours, days) while the animation runs compressed.
+- **Follow the outcome** as it develops. A large clinical overlay flashes
+  `COMPENSATING`, `CRITICAL`, `UNCONSCIOUS`, `CARDIAC ARREST` or `DEAD` only
+  when the cascade actually reaches that state; it disappears on restore. Its
+  `×` button dismisses the current card, which returns at the next state change.
 - **Restore all** organs at any time: the cascade resets and the view returns to
   the compact body.
 - Toggle **Labels** and the line-art **Body** from the top bar.
-- On narrow screens the organ list and detail card become slide-over drawers.
+- On narrow screens the top-bar actions collapse into a burger menu and the
+  organ list and detail card become slide-over drawers with large touch
+  targets. Orbit, pan, pinch-zoom and chip selection all work by touch.
 
 Demo routes:
 
@@ -61,14 +67,14 @@ index.html                  DOM shell (top bar, panels, stage, boot overlay)
 src/
   main.js                   composition root: creates everything and wires events
   styles.css                8-bit hospital theme, layout, responsive drawers
-  theme.js                  shared palette; exports CSS custom properties
+  theme.js                  base palette + condition ambience, CSS custom properties
   state.js                  tiny immutable observable store
 
   scene/
     renderer.js             WebGL renderer, scene, resize handling
     camera.js               orbit + splay camera modes, damped focus
     loop.js                 single requestAnimationFrame loop
-    body-frame.js           line-art body that fades out when splayed
+    body-frame.js           optional body.glb outline + procedural fallback
 
   anatomy/
     organs.data.js          pure organ registry (id, position, splay, copy, placeholder)
@@ -93,6 +99,7 @@ src/
     engine.js               forward-chaining cascade resolver + stateAt snapshot
     playback.js             compressed presentation timeline
     clinical.js             real-world timing lookup + clinical clock formatting
+    outcome.js              pure clinical-state classifier (stable → dead)
     cascade/
       index.js              combines edge sets, names every body system
       vital.js              brain, heart, lungs, kidneys, liver physiology
@@ -106,21 +113,25 @@ src/
     clinical-clock.js       real-world elapsed time HUD
     organ-labels.js         DOM labels projected from 3D anchors
     organ-markers.js        failure chips projected above affected organs
+    outcome-overlay.js      state-change-only clinical outcome overlay
     legend.js               oxygenated/deoxygenated legend
     status.js               status labels and overall body summary
 
   util/
     dom.js, math.js         small shared helpers
+    model-loader.js         shared GLTF discovery + loading
     splay.js                pure exploded-view helpers (no imports)
 public/
   fonts/                    bundled Silkscreen woff2 + OFL licence
   models/
     README.md               drop-in folder for authored <id>.glb / .gltf assets
+    body.glb                optional body outline (fitted to 1.74 m)
 test/
   severity.test.js
   engine.test.js
   playback.test.js
   clinical.test.js
+  outcome.test.js
   splay.test.js
   architecture.test.js
 ```
@@ -152,7 +163,7 @@ Pure data, no imports. Each entry drives geometry, placement, copy and state:
   name: 'Heart',
   vital: true,
   position: [0.035, 1.205, 0.055], // metres, patient-left = +x, front = +z
-  splay: [0.105, 0.055, 0.265],    // offset applied at full splay
+  splayPosition: [0.12, 1.29, 0.18], // absolute centre at full splay
   targetHeight: 0.13,              // height a loaded GLB is normalised to
   summary: 'A double pump…',
   responsibilities: ['Maintains cardiac output…', …],
@@ -173,9 +184,10 @@ Supported placeholder shapes: `sphere`, `capsule`, `cylinder`, `box`, `torus`,
 with deliberately small facet counts and per-face brightness variation for the
 low-poly 8-bit look.
 
-`splay` is the organ's offset in the exploded view. Organs added later fall back
-to a radial offset from the body centre, so they still separate without extra
-authoring.
+`splayPosition` is where the organ sits in the exploded view; the offset is
+derived from `position`. A legacy `splay` offset is still accepted, and an organ
+with neither falls back to a radial offset from the body centre, so new organs
+separate without extra authoring.
 
 ### 2. Blood circuits — `src/blood/vessels.data.js`
 
@@ -279,6 +291,22 @@ If an authored asset genuinely needs standard/PBR lighting, opt out per organ:
 The scene already contains a hemisphere and key light for those opt-in assets;
 everything else ignores lighting entirely.
 
+### Body outline — `public/models/body.glb`
+
+A single optional body asset replaces the procedural silhouette:
+
+```
+public/models/body.glb
+```
+
+The body contract is intentionally simple: one static, low-poly mesh in a wide
+T-pose, feet on the floor and centred on the origin. The loader fits it to
+1.74 m, bakes every mesh transform into its edge lines, and draws only those
+edges behind the organs. The outline is tinted by the condition theme and fades
+almost away in splay so the spread organs and blood remain readable. It is
+context only — never selectable. A missing or invalid file leaves the
+procedural figure in place.
+
 ---
 
 ## Cascade design
@@ -310,7 +338,7 @@ visualisation, not a clinical model or medical device.
 npm test
 ```
 
-The 31 domain tests cover:
+The 44 domain tests cover:
 
 - severity lattice ordering and clamping;
 - cascade validation over the real edge set;
@@ -319,14 +347,19 @@ The 31 domain tests cover:
 - `stateAt` reveal semantics;
 - presentation scaling and playback completion;
 - clinical timing lookup, clock interpolation and human formatting;
-- splay offsets, interpolation and heart→organ loop weighting;
+- outcome classification, including heart/brain death and non-fatal digestive
+  failures;
+- splay offsets, splay-position derivation, portrait camera distance,
+  interpolation and heart→organ loop weighting;
 - the architecture rules: import-free `*.data.js`, a DOM-free `simulation/`,
   and an ESM package with the expected scripts.
 
 The app is verified in headless Chromium with SwiftShader at desktop
-(1440×900) and mobile (390×844) sizes, including `?off=` routes, camera
-focusing, splay/compact transitions, failure chips, clinical clock, drawer flow
-and organ toggling.
+(1440×900), tablet (768×1024), small mobile (320×568), mobile (390×844) and
+landscape (844×390) sizes, including `?off=` routes, camera focusing,
+splay/compact transitions, failure chips and overflow, clinical clock, outcome
+sequencing, drawer/burger flow, label/body toggles, touch pan and pinch, and
+`prefers-reduced-motion`.
 
 ---
 

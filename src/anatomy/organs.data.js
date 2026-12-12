@@ -12,7 +12,7 @@ export const ORGANS = [
     name: 'Brain',
     vital: true,
     position: [0, 1.6, 0.005],
-    splay: [0, 0.18, 0.015],
+    splayPosition: [0, 1.69, 0.02],
     targetHeight: 0.2,
     summary:
       'The control centre. It reads the body constantly and issues the commands that keep every other organ working together.',
@@ -37,7 +37,7 @@ export const ORGANS = [
     name: 'Heart',
     vital: true,
     position: [0.035, 1.205, 0.055],
-    splay: [0.105, 0.055, 0.265],
+    splayPosition: [0.12, 1.29, 0.18],
     targetHeight: 0.13,
     summary:
       'A double pump. The right side sends blood to the lungs; the left side drives oxygenated blood to every tissue in the body.',
@@ -62,7 +62,7 @@ export const ORGANS = [
     name: 'Lungs',
     vital: true,
     position: [0, 1.28, 0],
-    splay: [0, 0.12, 0],
+    splayPosition: [-0.22, 1.35, -0.08],
     targetHeight: 0.24,
     summary:
       'The gas-exchange surface. Every red blood cell is reloaded with oxygen here, and carbon dioxide is unloaded.',
@@ -87,7 +87,7 @@ export const ORGANS = [
     name: 'Kidneys',
     vital: true,
     position: [0, 1.01, -0.055],
-    splay: [0, -0.04, -0.145],
+    splayPosition: [0, 0.98, -0.3],
     targetHeight: 0.1,
     summary:
       'The filtration plant. Roughly a fifth of every heartbeat reaches the kidneys, where waste, salt and water are tuned.',
@@ -124,7 +124,7 @@ export const ORGANS = [
     name: 'Liver',
     vital: true,
     position: [-0.065, 1.1, 0.015],
-    splay: [-0.265, 0.04, 0.065],
+    splayPosition: [-0.4, 1.1, 0.1],
     targetHeight: 0.11,
     summary:
       'The chemical factory. It processes everything absorbed from the gut before that blood reaches the rest of the body.',
@@ -153,7 +153,7 @@ export const ORGANS = [
     name: 'Stomach',
     vital: false,
     position: [0.075, 1.105, 0.005],
-    splay: [0.245, 0.015, 0.055],
+    splayPosition: [0.38, 1.09, 0.1],
     targetHeight: 0.13,
     summary:
       'A muscular mixing chamber that begins protein digestion and controls how quickly food enters the intestine.',
@@ -177,7 +177,7 @@ export const ORGANS = [
     name: 'Small intestine',
     vital: false,
     position: [0, 0.94, 0.03],
-    splay: [0, -0.1, 0.27],
+    splayPosition: [-0.26, 0.79, 0.18],
     targetHeight: 0.16,
     summary:
       'The main absorption surface. Most nutrients, minerals and water cross into the blood here.',
@@ -199,7 +199,7 @@ export const ORGANS = [
     name: 'Large intestine',
     vital: false,
     position: [0, 0.9, -0.012],
-    splay: [0, -0.1, -0.148],
+    splayPosition: [0.26, 0.78, -0.06],
     targetHeight: 0.18,
     summary:
       'Reclaims water and electrolytes from what the small intestine leaves behind, then stores waste.',
@@ -229,7 +229,7 @@ export const ORGANS = [
     name: 'Pancreas',
     vital: false,
     position: [0.035, 1.055, -0.035],
-    splay: [0.065, -0.025, -0.225],
+    splayPosition: [0.18, 1.0, -0.2],
     targetHeight: 0.13,
     summary:
       'Two glands in one: digestive enzymes go to the gut, while insulin and glucagon go to the blood.',
@@ -253,7 +253,7 @@ export const ORGANS = [
     name: 'Spleen',
     vital: false,
     position: [0.155, 1.115, -0.01],
-    splay: [0.295, -0.015, -0.05],
+    splayPosition: [0.52, 1.16, -0.04],
     targetHeight: 0.085,
     summary:
       'A blood filter and immune watchtower on the left side of the abdomen.',
@@ -275,7 +275,7 @@ export const ORGANS = [
     name: 'Bladder',
     vital: false,
     position: [0, 0.79, 0.035],
-    splay: [0, -0.15, 0.025],
+    splayPosition: [0, 0.6, 0.12],
     targetHeight: 0.07,
     summary:
       'A compliant storage sac that keeps urine away from the kidneys until it is convenient to void.',
@@ -297,7 +297,7 @@ export const ORGANS = [
     name: 'Gallbladder',
     vital: false,
     position: [-0.035, 1.045, 0.055],
-    splay: [-0.165, -0.045, 0.195],
+    splayPosition: [-0.52, 0.98, 0.2],
     targetHeight: 0.06,
     summary:
       'Stores and concentrates bile, then squeezes it into the intestine when fat arrives.',
@@ -319,7 +319,7 @@ export const ORGANS = [
     name: 'Oesophagus',
     vital: false,
     position: [-0.005, 1.28, -0.022],
-    splay: [-0.085, 0.16, -0.138],
+    splayPosition: [-0.14, 1.38, -0.08],
     targetHeight: 0.28,
     summary:
       'A muscular tube that moves swallowed food to the stomach by coordinated peristalsis.',
@@ -340,7 +340,7 @@ export const ORGANS = [
     name: 'Trachea',
     vital: false,
     position: [0, 1.38, 0.002],
-    splay: [0.09, 0.12, -0.062],
+    splayPosition: [-0.04, 1.47, 0.04],
     targetHeight: 0.14,
     summary:
       'The main airway: a cartilage-reinforced tube carrying air between the larynx and the bronchi.',
@@ -361,7 +361,7 @@ export const ORGANS = [
     name: 'Thyroid',
     vital: false,
     position: [0, 1.455, 0.035],
-    splay: [0.02, 0.145, 0.105],
+    splayPosition: [0, 1.53, 0.16],
     targetHeight: 0.045,
     summary:
       'The metabolism thermostat, sitting in front of the trachea just below the larynx.',
@@ -387,7 +387,7 @@ export const ORGANS = [
     name: 'Adrenal glands',
     vital: false,
     position: [0, 1.072, -0.055],
-    splay: [0, 0.018, -0.245],
+    splayPosition: [0.02, 1.07, -0.38],
     targetHeight: 0.035,
     summary:
       'Caps of hormone tissue on top of each kidney. They tune salt balance and mount the stress response.',

@@ -6,6 +6,7 @@ import {
   buildSplayMap,
   loopWeight,
   splayedPosition,
+  splayDistanceFor,
   splayOffset,
   splayPoint,
 } from '../src/util/splay.js';
@@ -16,6 +17,16 @@ const close = (value, expected, epsilon = 1e-9) =>
 test('authored splay offsets are used verbatim', () => {
   const offset = splayOffset({ id: 'heart', position: [0.1, 1.2, 0.2], splay: [0.2, 0, 0.3] });
   assert.deepEqual(offset, [0.2, 0, 0.3]);
+});
+
+test('authored splay positions are converted to offsets', () => {
+  const offset = splayOffset({
+    id: 'heart',
+    position: [0.1, 1.2, 0.2],
+    splayPosition: [0.4, 1.3, -0.1],
+  });
+  const expected = [0.30000000000000004, 0.10000000000000009, -0.30000000000000004];
+  offset.forEach((value, index) => close(value, expected[index]));
 });
 
 test('new organs get a radial fallback so they still separate', () => {
@@ -36,6 +47,14 @@ test('splay offsets are keyed by organ id', () => {
   ]);
   assert.deepEqual(map.get('heart'), [0.1, 0, 0.2]);
   assert.notDeepEqual(map.get('brain'), [0.1, 0, 0.2]);
+});
+
+test('portrait viewports pull the splay camera back to fit the spread', () => {
+  const desktop = splayDistanceFor(1.2);
+  const portrait = splayDistanceFor(0.5);
+  assert.equal(desktop, 3.05);
+  assert.ok(portrait > desktop);
+  assert.ok(splayDistanceFor(0.5) > splayDistanceFor(0.75));
 });
 
 test('splayedPosition interpolates and clamps the amount', () => {

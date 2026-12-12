@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clamp, damp } from '../util/math.js';
 
-export const HOME_TARGET = new THREE.Vector3(0, 1.16, 0);
-export const HOME_POSITION = new THREE.Vector3(0, 1.24, 2.45);
+export const HOME_TARGET = new THREE.Vector3(0, 0.88, 0);
+export const HOME_POSITION = new THREE.Vector3(0, 0.97, 2.6);
 export const SPLAY_DISTANCE = 3.05;
+export const SPLAY_TARGET = new THREE.Vector3(0, 1.15, 0);
 
 /**
  * Camera rig: orbit controls plus damped focus transitions.
@@ -41,6 +42,19 @@ export function createCameraRig({ canvas, aspect }) {
   let focusActive = false;
   let returning = false;
 
+  function applyControlMode() {
+    const splay = mode === 'splay';
+    controls.enableRotate = !splay;
+    controls.enablePan = true;
+    controls.mouseButtons.LEFT = splay ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
+    controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+    controls.touches.ONE = splay ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  }
+
+  applyControlMode();
+
   const onUserIntent = () => {
     focusActive = false;
     returning = false;
@@ -57,19 +71,19 @@ export function createCameraRig({ canvas, aspect }) {
   }
 
   /** Return to a front-on home view. Splay mode pulls back to fit the spread. */
-  function reset({ distance = null } = {}) {
+  function reset({ distance = null, target = null } = {}) {
     const direction = HOME_POSITION.clone().sub(HOME_TARGET).normalize();
     const reach = distance ?? HOME_POSITION.distanceTo(HOME_TARGET);
-    desiredTarget.copy(HOME_TARGET);
-    desiredPosition.copy(HOME_TARGET).addScaledVector(direction, reach);
+    const centre = target ?? HOME_TARGET;
+    desiredTarget.copy(centre);
+    desiredPosition.copy(centre).addScaledVector(direction, reach);
     focusActive = true;
     returning = true;
   }
 
   function setMode(nextMode) {
     mode = nextMode === 'splay' ? 'splay' : 'orbit';
-    controls.enableRotate = mode === 'orbit';
-    controls.enablePan = true;
+    applyControlMode();
   }
 
   function setAspect(nextAspect) {

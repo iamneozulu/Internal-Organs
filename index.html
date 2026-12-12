@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#06120f" id="theme-color" />
     <meta
       name="description"
       content="Explore how the body's organs depend on each other. Switch an organ off and watch the cascade."
@@ -39,7 +40,7 @@
           <span id="global-status-text">All systems nominal</span>
         </div>
 
-        <div class="topbar-actions">
+        <div class="topbar-actions" id="topbar-actions">
           <button type="button" class="ghost-btn" id="toggle-splay" aria-pressed="false">
             Splay
           </button>
@@ -53,6 +54,19 @@
           <button type="button" class="ghost-btn mobile-only" id="open-organs">Organs</button>
           <button type="button" class="ghost-btn mobile-only" id="open-details">Details</button>
         </div>
+        <button
+          type="button"
+          class="burger"
+          id="toggle-menu"
+          aria-expanded="false"
+          aria-controls="topbar-actions"
+          aria-label="Open menu"
+          title="Menu"
+        >
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
       </header>
 
       <aside class="panel panel-left" id="organ-panel" aria-label="Organ list">
@@ -72,8 +86,25 @@
         <canvas id="scene" aria-label="3D view of the internal organs"></canvas>
         <div class="vignette" aria-hidden="true"></div>
         <div class="scanlines" aria-hidden="true"></div>
+        <div class="condition-wash" aria-hidden="true"></div>
         <div class="label-layer" id="label-layer"></div>
         <div class="marker-layer" id="marker-layer"></div>
+        <div class="outcome-overlay" id="outcome-overlay" role="status" aria-live="polite" hidden>
+          <button
+            type="button"
+            class="outcome-close"
+            id="outcome-close"
+            aria-label="Dismiss clinical status"
+            title="Dismiss clinical status"
+          >
+            <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" />
+            </svg>
+          </button>
+          <span class="outcome-kicker">Clinical status</span>
+          <span class="outcome-label"></span>
+          <span class="outcome-detail"></span>
+        </div>
         <div class="clinical-clock" id="clinical-clock" hidden></div>
         <div class="legend" id="legend"></div>
         <div class="stage-hint" id="stage-hint">
@@ -85,6 +116,32 @@
       <aside class="panel panel-right" id="info-panel" aria-label="Organ details"></aside>
 
       <div class="backdrop" id="backdrop" hidden></div>
+      <button
+        type="button"
+        class="drawer-close drawer-close-left"
+        id="close-organs"
+        data-close-drawer
+        aria-label="Close organ list"
+        title="Close organ list"
+        hidden
+      >
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="drawer-close drawer-close-right"
+        id="close-details"
+        data-close-drawer
+        aria-label="Close details"
+        title="Close details"
+        hidden
+      >
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </button>
     </div>
 
     <div class="boot" id="boot">

@@ -49,7 +49,7 @@ export function createOrganLabels({ mount, organs, anatomy, camera, onSelect, on
       anchor.project(camera);
       const inFront = anchor.z < 1 && anchor.z > -1;
       const x = (anchor.x * 0.5 + 0.5) * width;
-      const y = (-anchor.y * 0.5 + 0.5) * height;
+      const y = Math.min(height - 6, Math.max(30, (-anchor.y * 0.5 + 0.5) * height));
       const onScreen = inFront && x > -80 && x < width + 80 && y > -40 && y < height + 40;
 
       item.button.classList.toggle('is-hidden', !onScreen);

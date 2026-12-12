@@ -143,6 +143,11 @@ export function createAnatomy({ defs }) {
     for (const entry of entries.values()) entry.targetSplay = target;
   }
 
+  /** Tints selection rings so they follow the ambient condition palette. */
+  function setAccent(color) {
+    for (const entry of entries.values()) entry.ring.material.color.set(color);
+  }
+
   function tick(dt, elapsed, camera) {
     for (const entry of entries.values()) {
       if (entry.splayAmount !== entry.targetSplay) {
@@ -251,6 +256,7 @@ export function createAnatomy({ defs }) {
     setSelected,
     setHovered,
     setSplay,
+    setAccent,
     tick,
     loadAssets,
     anchorFor,
